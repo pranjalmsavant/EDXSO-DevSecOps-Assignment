@@ -1,0 +1,10 @@
+ID,Severity,Affected asset,Evidence before,Business impact,Recommended control,Owner,Retest / status
+F-01,Medium,Metrics endpoint,HTTP 200 unauthenticated,Operational topology exposure,Nginx allowlist; internal Prometheus,Platform,HTTP 404 at edge; fixed
+F-02,Low,API documentation,HTTP 200 unauthenticated,Route and schema discovery,Disable docs and block at edge,Backend,HTTP 404; fixed
+F-03,High,Database runtime identity,studio superuser/createdb/createrole true,Compromise could affect all records and roles,Scoped runtime roles and RLS,Database,"studio_api flags false, ledger SELECT denied; fixed"
+F-04,High,User jobs and credit records,Cross-user exposure risk; no exploit claimed,Customer data exposure,Ownership checks and PostgreSQL RLS,Backend,401 anonymous; A to B 404; B to B 200; RLS passed
+F-05,Medium,Page / API edge,No initial edge rate limit,Bulk extraction / resource misuse,Nginx per-IP rate limit and allowlist,Platform,27 of 40 local requests HTTP 429; mitigated
+F-06,High,Python dependency,Starlette 0.46.2; pip-audit exit 1,Potential availability or authorization impact depending on use,Compatible FastAPI/Starlette upgrade and retest,Backend,Final pip-audit exit 0; dependency gate passed
+F-07,High,Application container image,Trivy initial exit 1; multiple OS findings lacked fixes,Base image vulnerability exposure,Review final JSON; patch/rebase when available; keep release blocked,Platform,Final Trivy exit 1; open
+F-08,Medium,Redis private network,No broker authentication,Compromised internal container may access queue,Enable Redis ACLs and network segmentation,Platform,Open; known limitation
+F-09,Medium,Demo authentication,Static test bearer tokens and HTTP loopback,Token replay if exposed,"Production OIDC, TLS, rotation, abuse controls",Security,Open; demo only

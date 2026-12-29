@@ -1,0 +1,51 @@
+services:
+  api:
+    environment:
+      FRONTEND_API_BASE: ${FRONTEND_API_BASE:-/api}
+  probe:
+    build: .
+    command: ["python","-m","app.probe"]
+    depends_on:
+      - edge
+  collector:
+    build: .
+    command: ["python","-m","app.collector"]
+    environment:
+      DB_HOST: db
+      DB_USER: studio_monitor
+      DB_PASSWORD: ${STUDIO_MONITOR_PASSWORD:?Run security-setup.ps1}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - db
+      - redis
+  prometheus:
+    image: prom/prometheus:v3.3.1
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheusdata:/prometheus
+    depends_on:
+      - api
+      - probe
+      - collector
+  grafana:
+    image: grafana/grafana:12.0.1
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    depends_on:
+      - prometheus
+volumes:
+  prometheusdata:
+  grafanadata:

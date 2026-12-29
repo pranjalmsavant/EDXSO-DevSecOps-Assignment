@@ -1,0 +1,44 @@
+name: Security release gates
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Prepare reports
+        run: mkdir -p scan-reports
+      - name: Verify no .env tracked and Python syntax
+        run: |
+          test -z "$(git ls-files -- .env)"
+          python3 -m compileall -q app
+      - name: Secret scan of Git history
+        if: always()
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -v "$PWD/scan-reports:/reports" \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            ghcr.io/gitleaks/gitleaks:v8.24.2 git /repo --redact --report-format json --report-path /reports/gitleaks.json
+      - name: Python dependency scan
+        if: always()
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -v "$PWD/scan-reports:/reports" python:3.12-slim sh -c \
+            'pip install --quiet pip-audit==2.9.0 && pip-audit -r /repo/requirements.txt --format json --output /reports/pip-audit.json'
+      - name: Build and scan image
+        if: always()
+        run: |
+          docker build -t studio:ci .
+          docker save -o /tmp/studio-image.tar studio:ci
+          docker run --rm -v /tmp:/scan:ro -v "$PWD/scan-reports:/reports" aquasec/trivy:0.63.0 image --input /scan/studio-image.tar --scanners vuln --severity HIGH,CRITICAL --format json --output /reports/trivy.json --exit-code 1
+      - name: Upload scan reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-scan-reports
+          path: scan-reports/
+          if-no-files-found: warn

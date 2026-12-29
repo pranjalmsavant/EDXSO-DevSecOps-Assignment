@@ -1,0 +1,27 @@
+digraph G {
+ graph [rankdir=LR,bgcolor="#ffffff",pad=.3,nodesep=.5,ranksep=.65,fontname="DejaVu Sans",label="SECURITY ARCHITECTURE  |  Trust boundaries",labelloc=t,fontsize=23];
+ node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fontsize=12,color="#365670",fillcolor="#eaf2fa",margin="0.18,0.13"];
+ edge [fontname="DejaVu Sans",fontsize=10,color="#526c83"];
+ user [label="Untrusted client\nUser A / User B / automated agent",fillcolor="#fde7d6"];
+ subgraph cluster_host {label="Trusted local Docker host";fontsize=15;style="rounded,dashed";color="#9ab1c5";
+ nginx [label="Edge enforcement\nPer-IP limit + route allowlist\nNo /metrics or /docs",fillcolor="#dcf5e3"];
+ subgraph cluster_priv {label="Backend services - shared Docker network, not segmented";fontsize=14;labelloc=b;labeljust=r;style="rounded,dashed";color="#9ab1c5";
+ api [label="API boundary\nBearer identity + ownership\nValidate / idempotency"];
+ rls [label="PostgreSQL data boundary\nAPI: per-user RLS\nWorker: job settlement\nMonitor: aggregate view",fillcolor="#fdf0d5"];
+ worker [label="Dispatcher + worker\nPrivate queue / job rules"];
+ redis [label="Redis broker\nNo host port\nInternal auth gap",fillcolor="#fff0dc"];
+ telemetry [label="Prometheus + Grafana\nLoopback only; internal scrape"];
+ api->rls [label="Scoped role"];
+ worker->rls [label="Worker role"];
+ worker->redis [label="Queue traffic"];
+ telemetry->api [style=dashed,label="Metrics"];
+ }
+ nginx->api [label="Allowed routes"];
+ secrets [label="Generated local .env\nExcluded from Git",fillcolor="#dcf5e3"];
+ secrets->api [style=dashed,label="API token / DB role"];
+ secrets->worker [style=dashed,label="Worker DB role"];
+ }
+ user->nginx [label="Trust boundary"];
+ repo [label="Public repository + CI\nGitleaks / pip-audit / Trivy\nRelease gate",fillcolor="#e8e6fa"];
+ repo->nginx [style=dashed,label="Review before deploy"];
+}

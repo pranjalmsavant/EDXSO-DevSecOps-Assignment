@@ -1,0 +1,35 @@
+digraph G {
+ graph [rankdir=TB,bgcolor="#ffffff",pad=0.3,nodesep=0.5,ranksep=0.65,fontname="DejaVu Sans",label="SYSTEM ARCHITECTURE | Local fictional video studio",labelloc=t,fontsize=23];
+ node [shape=box,style="rounded,filled",fillcolor="#eef4fa",color="#355475",fontname="DejaVu Sans",fontsize=12,margin="0.18,0.12"];
+ edge [color="#526c83",fontname="DejaVu Sans",fontsize=10];
+ browser [label="Browser\nUser token + job UI",fillcolor="#e3edf8"];
+ subgraph cluster_app {label="Docker Compose network";fontsize=15;style="rounded,dashed";color="#9ab1c5";
+ edgeproxy [label="Nginx edge :8000\nAllowlist + rate limits",fillcolor="#d6f3e4"];
+ api [label="FastAPI\nAuth + job creation"];
+ db [label="PostgreSQL\nJobs, balances, ledger\nRLS + scoped roles",fillcolor="#fdf0d5"];
+ dispatch [label="Dispatcher\nQueue publication + retries"];
+ redis [label="Redis\nPersistent broker"];
+ worker [label="Celery worker\n8 processes; 30s simulation"];
+ collector [label="Metrics collector\nDB counts + Redis LLEN\nWorker ping"];
+ probe [label="Frontend contract probe\n10s config + health checks"];
+ prom [label="Prometheus\n:9090 / alerts"];
+ graf [label="Grafana\n:3000 / dashboard"];
+ {rank=same;edgeproxy;api;db}
+ {rank=same;dispatch;redis;worker}
+ {rank=same;probe;collector;prom;graf}
+ edgeproxy->api [label="Allowed routes"];
+ api->db [label="Reserve + create"];
+ db->dispatch [label="Pending jobs"];
+ dispatch->redis [label="Publish"];
+ redis->worker [label="Consume"];
+ worker->db [label="Settle / retry",constraint=false];
+ probe->edgeproxy [label="Check",style=dashed,constraint=false];
+ prom->api [style=dashed,constraint=false,label="Scrape"];
+ prom->collector [style=dashed];
+ prom->probe [style=dashed];
+ graf->prom [label="Query"];
+ dispatch->probe [style=invis];
+ redis->collector [style=invis];
+ }
+ browser->edgeproxy [label="HTTP local"];
+}

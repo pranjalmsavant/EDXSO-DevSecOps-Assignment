@@ -1,0 +1,15 @@
+digraph G {
+ graph [rankdir=TB,bgcolor="white",pad=.25,fontname="DejaVu Sans",label="SECURITY ASSESSMENT  |  Measured before and after",labelloc=t,fontsize=22];
+ node [shape=plain,fontname="DejaVu Sans",fontsize=12];
+ risk [label=<
+ <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="12" COLOR="#d3dce5">
+ <TR><TD BGCOLOR="#17354c"><FONT COLOR="white"><B>ASSET / THREAT</B></FONT></TD><TD BGCOLOR="#17354c"><FONT COLOR="white"><B>CONTROL</B></FONT></TD><TD BGCOLOR="#17354c"><FONT COLOR="white"><B>OBSERVED EVIDENCE</B></FONT></TD><TD BGCOLOR="#17354c"><FONT COLOR="white"><B>STATE</B></FONT></TD></TR>
+ <TR><TD ALIGN="LEFT">Metrics / exposure</TD><TD ALIGN="LEFT">Route allowlist</TD><TD ALIGN="LEFT">200 to 404</TD><TD BGCOLOR="#d9f2e2">FIXED</TD></TR>
+ <TR><TD ALIGN="LEFT">Docs / discovery</TD><TD ALIGN="LEFT">Disabled + blocked</TD><TD ALIGN="LEFT">200 to 404</TD><TD BGCOLOR="#d9f2e2">FIXED</TD></TR>
+ <TR><TD ALIGN="LEFT">DB / overprivilege</TD><TD ALIGN="LEFT">Separate roles + RLS</TD><TD ALIGN="LEFT">Superuser true to false</TD><TD BGCOLOR="#d9f2e2">FIXED</TD></TR>
+ <TR><TD ALIGN="LEFT">API / cross-user access</TD><TD ALIGN="LEFT">Ownership + RLS</TD><TD ALIGN="LEFT">A to B 404; B to B 200</TD><TD BGCOLOR="#d9f2e2">TEST PASSED</TD></TR>
+ <TR><TD ALIGN="LEFT">Edge / scraping</TD><TD ALIGN="LEFT">Rate limit</TD><TD ALIGN="LEFT">27 of 40 HTTP 429</TD><TD BGCOLOR="#e6f0fa">MITIGATED</TD></TR>
+ <TR><TD ALIGN="LEFT">Dependencies / CVEs</TD><TD ALIGN="LEFT">Upgrade + rescan</TD><TD ALIGN="LEFT">pip-audit 1 to 0</TD><TD BGCOLOR="#d9f2e2">GATE PASSED</TD></TR>
+ <TR><TD ALIGN="LEFT">Image / high CVEs</TD><TD ALIGN="LEFT">Trivy release gate</TD><TD ALIGN="LEFT">Final exit code 1</TD><TD BGCOLOR="#fbdedc">OPEN / BLOCKED</TD></TR>
+ </TABLE>>];
+}

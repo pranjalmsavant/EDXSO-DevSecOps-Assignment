@@ -1,0 +1,75 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: studio
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run setup.ps1}
+      STUDIO_API_PASSWORD: ${STUDIO_API_PASSWORD:?Run security-setup.ps1}
+      STUDIO_WORKER_PASSWORD: ${STUDIO_WORKER_PASSWORD:?Run security-setup.ps1}
+      STUDIO_MONITOR_PASSWORD: ${STUDIO_MONITOR_PASSWORD:?Run security-setup.ps1}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./db/security.sql:/docker-entrypoint-initdb.d/02-security.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studio -d studio"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  api:
+    build: .
+    environment:
+      DB_HOST: db
+      DB_USER: studio_api
+      DB_PASSWORD: ${STUDIO_API_PASSWORD:?Run security-setup.ps1}
+      REDIS_URL: redis://redis:6379/0
+      DEMO_TOKEN_A: ${DEMO_TOKEN_A:?Run setup.ps1}
+      DEMO_TOKEN_B: ${DEMO_TOKEN_B:?Run setup.ps1}
+    depends_on:
+      db:
+        condition: service_healthy
+  worker:
+    build: .
+    command: ["celery","-A","app.worker.celery","worker","--loglevel=INFO","--concurrency=8"]
+    environment: &worker_env
+      DB_HOST: db
+      DB_USER: studio_worker
+      DB_PASSWORD: ${STUDIO_WORKER_PASSWORD:?Run security-setup.ps1}
+      REDIS_URL: redis://redis:6379/0
+      GENERATION_SECONDS: ${GENERATION_SECONDS:-30}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  dispatcher:
+    build: .
+    command: ["python","-m","app.dispatcher"]
+    environment: *worker_env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  edge:
+    image: nginx:1.28-alpine
+    ports:
+      - "127.0.0.1:8000:8080"
+    volumes:
+      - ./edge/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api
+volumes:
+  pgdata:
+  redisdata:

@@ -1,0 +1,27 @@
+﻿<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="studio-api-base" content="__API_BASE__"><title>Demo video studio</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#111827;color:#e5e7eb;max-width:700px;margin:70px auto;padding:0 20px}main{background:#1f2937;border:1px solid #374151;padding:30px;border-radius:15px}h1{margin:0 0 10px;font-size:30px}p{color:#a5b4c7}label{display:block;margin:18px 0 7px}input,button{font:inherit;border-radius:8px;padding:12px;width:100%}input{background:#111827;color:white;border:1px solid #4b5563}button{background:#60a5fa;font-weight:600;color:#111827;border:0;margin-top:18px;cursor:pointer}button:disabled{opacity:.5}pre{white-space:pre-wrap;word-break:break-all;background:#111827;padding:12px;border-radius:8px;min-height:55px}a{color:#93c5fd}
+</style></head><body><main><h1>Video studio</h1><p>Fictional local demo. Video generation is simulated.</p><label for="token">Demo access token</label><input id="token" type="password" autocomplete="off"><label for="title">Video title</label><input id="title" maxlength="120" value="Demo product video"><button id="generate">Generate video</button><p id="credits"></p><pre id="result" role="status">Ready</pre></main>
+<script>
+const base = document.querySelector('meta[name="studio-api-base"]').content;
+const token = document.querySelector('#token'), title = document.querySelector('#title'), result = document.querySelector('#result'), btn = document.querySelector('#generate');
+const show = (value) => { result.textContent = typeof value === 'string' ? value : JSON.stringify(value,null,2); };
+async function call(path, options = {}) {
+  if (base !== '/api') throw new Error('Invalid API configuration. Contact support.');
+  const response = await fetch(base+path,{...options,headers:{Authorization:'Bearer '+token.value,...options.headers}});
+  const data = await response.json(); if(!response.ok) throw new Error(data.detail || 'Request failed'); return data;
+}
+btn.onclick = async () => {
+ btn.disabled = true;
+ try {
+  const job = await call('/generate',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({title:title.value})});
+  show(job);
+  for (let i=0;i<120;i++) {
+    await new Promise(r=>setTimeout(r,2000)); const state=await call('/jobs/'+job.job_id); show(state);
+    if(['succeeded','failed'].includes(state.status)) break;
+  }
+  const c=await call('/credits'); document.querySelector('#credits').textContent='Credits: '+c.credits+' Â· Reserved: '+c.reserved;
+ } catch(e){show(e.message)} finally{btn.disabled=false}
+};
+</script></body></html>
+

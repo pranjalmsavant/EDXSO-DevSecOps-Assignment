@@ -1,0 +1,59 @@
+groups:
+  - name: studio-operations
+    rules:
+      - alert: FrontendApiContractBroken
+        expr: (studio_frontend_contract_ok == 0) or (up{job="studio-frontend-probe"} == 0)
+        for: 40s
+        labels:
+          severity: critical
+        annotations:
+          summary: Frontend cannot reach the expected API
+          action: Check deployed API base URL and roll back the frontend configuration.
+      - alert: ApiUnavailable
+        expr: up{job="studio-api"} == 0
+        for: 40s
+        labels:
+          severity: critical
+        annotations:
+          summary: API metrics endpoint is unreachable
+          action: Check container status, logs and recent deployments.
+      - alert: WorkerUnavailable
+        expr: studio_worker_up == 0
+        for: 40s
+        labels:
+          severity: critical
+        annotations:
+          summary: No Celery worker responded
+          action: Check worker logs and Redis connectivity; restart only after diagnosis.
+      - alert: ApiServerErrors
+        expr: sum(increase(studio_http_requests_total{status=~"5.."}[2m])) > 3
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: More than three server errors over two minutes
+          action: Investigate request IDs and API logs.
+      - alert: QueueBacklog
+        expr: studio_jobs{status="queued"} > 20
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than twenty jobs are waiting
+          action: Inspect worker health and capacity before scaling.
+      - alert: RepeatedAuthenticationFailures
+        expr: sum(increase(studio_http_requests_total{status=~"401|403"}[2m])) > 8
+        for: 20s
+        labels:
+          severity: warning
+        annotations:
+          summary: Repeated failed authentication or authorization
+          action: Review request logs and apply edge controls if abuse is confirmed.
+      - alert: AbnormalRequestVolume
+        expr: sum(rate(studio_http_requests_total[1m])) > 10
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: More than ten API requests per second
+          action: Check whether traffic is expected; inspect edge rate limits.
